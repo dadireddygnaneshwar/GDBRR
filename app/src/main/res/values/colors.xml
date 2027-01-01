@@ -1,0 +1,9 @@
+<resources>
+    <color name="oled_black">#FF05070A</color>
+    <color name="slate_surface">#FF0E131B</color>
+    <color name="metallic_border">#FF1F2A3A</color>
+    <color name="emerald_accent">#FF00E676</color>
+    <color name="cyan_accent">#FF00E5FF</color>
+    <color name="text_primary">#FFE8EEF6</color>
+    <color name="text_muted">#FF7B8BA3</color>
+</resources>
