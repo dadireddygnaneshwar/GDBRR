@@ -16,6 +16,7 @@ VoltCraft is a **100% offline** Android battery intelligence instrument built wi
 ## Download & Quick Install (`v1.0.0`)
 
 - **Release:** [VoltCraft v1.0.0](https://github.com/dadireddygnaneshwar/GDBRR/releases/tag/v1.0.0)
+- **Direct APK Download:** [VoltCraft-v1.0.0.apk](https://github.com/dadireddygnaneshwar/GDBRR/raw/main/releases/VoltCraft-v1.0.0.apk)
 - **File:** `VoltCraft-v1.0.0.apk` (`2,579,820 bytes` / `2.46 MiB` / `2.58 MB`)
 - **SHA-256:** `efff0ae51a35530e9aadb2f6156a67becd1ab28dc537f00eef099f97bb90278f`
 - **Minimum OS:** Android 10 (API 29) · **Target OS:** Android 15 (API 35)
