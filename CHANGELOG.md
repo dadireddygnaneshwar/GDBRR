@@ -2,6 +2,30 @@
 
 All notable changes to VoltCraft are documented in this file.
 
+## [v1.1.0] — 2027-01-02
+
+### Improved (Understandability & Plain-English UX)
+- **In-App Help Guide (`?` button) & Welcome Card:**
+  - Added [`GuideSheet`](app/src/main/java/com/voltcraft/lab/ui/screens/GuideSheet.kt) explaining all 4 tabs, every technical term (`Watts`, `mA`, `mV`, `Deep Sleep`, `Kept Awake`, `True Full`, `Power Wobble`, `2-Cell Mode`), and offline/zero-drain behavior.
+  - Added a custom `Help` vector icon in `VoltIcons` and a dismissible first-launch welcome card on the Live tab (persisted via `welcomeGuideDismissed` in `SettingsStore`).
+- **Clearer Navigation & Labels Across Every Screen:**
+  - Bottom tabs renamed from `Pulse` / `Lab` → **`Live`**, **`Test`**, **`Health`**, **`History`**; top badge changed to **`1-Cell · Offline`** / **`2-Cell · Offline`**.
+  - **Live (`PulseScreen`):** Plain-English live status banner, readable status labels (`Fast Charging`, `Gentle Top-Up`, `Finishing 100%`), `FLOW` / `VOLT` / `TEMP` captions inside the radial wattmeter, `Battery % · Heat %`, `Time to 80% / 100%` hints, `Alert ON` / `Showing` / `Off` quick chips, and clearer 2-Cell fast-charge tip.
+  - **Test (`LabScreen`):** Modes renamed to **`Test Cable`** and **`Find Drain`** with numbered 3-step guides, plain metric hints (`Drop`, `Wobble`, `Lower=better`), grade meanings (`Excellent / Great / Good / Fair / Replace`), and a human-readable battery-life delta sentence.
+  - **Health (`HealthScreen`):** Plain 1-line subtitle under every card, simplified labels (`Condition`, `Measured`, `New Size`, `Resting`, `Kept Awake`, `Drop / Hr`, `Charges to 80%`), and a quick standby rest rating (`Great rest` / `Okay` / `Check apps`).
+  - **History (`HistoryXRayScreen` & `ChargeCurveXRayCanvas`):** Renamed readout cells to `TIME` / `LEVEL` / `SPEED` / `FLOW` / `VOLT` / `TEMP`, legend to `SPEED (W)` / `SLIDE TO INSPECT` / `TEMP (°C)`, and diagnostic pins to `Fastest Speed`, `Slowed Down (Too Warm)`, `Normal Slowdown Near Full`, and `Actually 100% Full` with 1-line explanations.
+  - **Settings & Notifications (`SettingsSheet`, `SafetyAlarmController`, `ChargingMonitorService`):** Added a 1-line plain description beneath every toggle, slider, and permission row, and simplified alarm/ongoing notification wording.
+- Bumped app version to `versionCode = 2`, `versionName = "1.1.0"`.
+
+### Verification (`v1.1.0`)
+- 21/21 JVM unit tests passed (`./gradlew testDebugUnitTest`).
+- R8 full-mode release APK built cleanly: `2,612,588 bytes` (`2.49 MiB` / `2.61 MB`).
+- SHA-256: `241d6824caea600d8f69390a307efe916f4163b5ace5d73a4a4212c8d7c96361`.
+- Verified zero `INTERNET`, `ACCESS_NETWORK_STATE`, and `WAKE_LOCK` permissions via `aapt2 dump permissions`.
+- Verified APK Signature Scheme v2 via `apksigner verify`.
+
+---
+
 ## [v1.0.0] — 2027-01-01
 
 ### Added

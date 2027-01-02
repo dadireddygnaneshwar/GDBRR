@@ -317,4 +317,26 @@ object VoltIcons {
             }
         }.build()
     }
+
+    val Help: ImageVector by lazy {
+        ImageVector.Builder("Help", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(12f, 21f)
+                arcToRelative(9f, 9f, 0f, true, true, 0f, -18f)
+                arcToRelative(9f, 9f, 0f, true, true, 0f, 18f)
+                moveTo(9.4f, 9.2f)
+                curveTo(9.6f, 7.8f, 10.7f, 7f, 12f, 7f)
+                curveTo(13.5f, 7f, 14.6f, 8f, 14.6f, 9.3f)
+                curveTo(14.6f, 10.6f, 13.7f, 11.2f, 12.6f, 11.8f)
+                curveTo(12.2f, 12.1f, 12f, 12.5f, 12f, 13.2f)
+                moveTo(12f, 16.5f)
+                lineTo(12f, 16.6f)
+            }
+        }.build()
+    }
 }

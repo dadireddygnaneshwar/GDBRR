@@ -230,24 +230,27 @@ fun KineticArcWattmeter(
 
             Spacer(Modifier.height(6.dp))
 
-            // Sub-strip: mA / mV / °C
+            // Sub-strip: mA / mV / °C with friendly captions
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.Top
             ) {
                 MiniMetric(
                     value = "${if (currentMa >= 0) "+" else ""}${"%.0f".format(currentMa)}",
                     unit = "mA",
+                    caption = "FLOW",
                     color = animatedAccent
                 )
                 MiniMetric(
                     value = "$voltageMv",
                     unit = "mV",
+                    caption = "VOLT",
                     color = VoltColors.TextPrimary
                 )
                 MiniMetric(
                     value = "%.1f".format(tempC),
                     unit = "°C",
+                    caption = "TEMP",
                     color = when {
                         tempC >= 40.0 -> VoltColors.AlertCrimson
                         tempC >= 37.5 -> VoltColors.ThermalAmber
@@ -259,14 +262,14 @@ fun KineticArcWattmeter(
             Spacer(Modifier.height(8.dp))
 
             val headroomSuffix = if (thermalHeadroom.isFinite() && thermalHeadroom > 0f) {
-                " · THRM ${"%.0f".format(thermalHeadroom * 100f)}%"
+                " · Heat ${"%.0f".format((thermalHeadroom * 100f).coerceIn(0f, 150f))}%"
             } else {
                 ""
             }
             Text(
-                text = "${"%.0f".format(levelPercent)}%$headroomSuffix",
+                text = "Battery ${"%.0f".format(levelPercent)}%$headroomSuffix",
                 style = TabularMono.copy(
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     color = VoltColors.TextSecondary
                 )
@@ -276,23 +279,33 @@ fun KineticArcWattmeter(
 }
 
 @Composable
-private fun MiniMetric(value: String, unit: String, color: Color) {
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(
-            text = value,
-            style = TabularMono.copy(
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = color
+private fun MiniMetric(value: String, unit: String, caption: String, color: Color) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = value,
+                style = TabularMono.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = color
+                )
             )
-        )
+            Text(
+                text = unit,
+                style = TabularMono.copy(
+                    fontSize = 9.sp,
+                    color = VoltColors.TextTertiary
+                ),
+                modifier = Modifier.padding(start = 2.dp, bottom = 1.dp)
+            )
+        }
         Text(
-            text = unit,
+            text = caption,
             style = TabularMono.copy(
-                fontSize = 9.sp,
+                fontSize = 8.sp,
+                letterSpacing = 0.6.sp,
                 color = VoltColors.TextTertiary
-            ),
-            modifier = Modifier.padding(start = 2.dp, bottom = 1.dp)
+            )
         )
     }
 }
@@ -363,9 +376,9 @@ fun HealthRingGauge(
             )
             Text(
                 text = if (estimatedMah != null) {
-                    "${"%.0f".format(estimatedMah)} / $designCapacityMah mAh"
+                    "${"%.0f".format(estimatedMah)} of $designCapacityMah mAh"
                 } else {
-                    "Calibrating · $designCapacityMah mAh"
+                    "Needs 1 charge · New: $designCapacityMah mAh"
                 },
                 style = TabularMono.copy(
                     fontSize = 10.sp,

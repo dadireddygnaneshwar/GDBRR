@@ -55,6 +55,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.voltcraft.lab.core.CellArchitecture
 import com.voltcraft.lab.ui.VoltCraftViewModel
+import com.voltcraft.lab.ui.screens.GuideSheet
 import com.voltcraft.lab.ui.screens.HealthScreen
 import com.voltcraft.lab.ui.screens.HistoryXRayScreen
 import com.voltcraft.lab.ui.screens.LabScreen
@@ -67,8 +68,8 @@ import com.voltcraft.lab.ui.theme.VoltIcons
 import kotlinx.coroutines.launch
 
 private enum class VoltTab(val label: String, val icon: ImageVector) {
-    PULSE("Pulse", VoltIcons.Pulse),
-    LAB("Lab", VoltIcons.Lab),
+    PULSE("Live", VoltIcons.Pulse),
+    LAB("Test", VoltIcons.Lab),
     HEALTH("Health", VoltIcons.Health),
     HISTORY("History", VoltIcons.History)
 }
@@ -106,6 +107,7 @@ private fun VoltCraftRoot(activity: Activity, viewModel: VoltCraftViewModel) {
     val scope = rememberCoroutineScope()
     var activeTab by remember { mutableStateOf(VoltTab.PULSE) }
     var showSettings by remember { mutableStateOf(false) }
+    var showGuide by remember { mutableStateOf(false) }
 
     val sample by viewModel.liveSample.collectAsStateWithLifecycle()
     val eta by viewModel.eta.collectAsStateWithLifecycle()
@@ -229,14 +231,14 @@ private fun VoltCraftRoot(activity: Activity, viewModel: VoltCraftViewModel) {
                     )
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val archTag = when (settings.cellArchitecture) {
-                    CellArchitecture.DUAL_CELL_2S -> "2S"
+                    CellArchitecture.DUAL_CELL_2S -> "2-Cell"
                     CellArchitecture.CUSTOM -> "${"%.1f".format(settings.customMultiplier)}×"
-                    else -> "1S"
+                    else -> "1-Cell"
                 }
                 Text(
-                    text = "$archTag · OFFLINE",
+                    text = "$archTag · Offline",
                     style = TabularMono.copy(fontSize = 10.sp, color = VoltColors.LaserCyan, fontWeight = FontWeight.SemiBold),
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -244,6 +246,14 @@ private fun VoltCraftRoot(activity: Activity, viewModel: VoltCraftViewModel) {
                         .border(1.dp, VoltColors.MetallicBorder, RoundedCornerShape(8.dp))
                         .clickable { showSettings = true }
                         .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+                Icon(
+                    VoltIcons.Help,
+                    contentDescription = "How to use VoltCraft",
+                    tint = VoltColors.LaserCyan,
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clickable { showGuide = true }
                 )
                 Icon(
                     VoltIcons.Settings,
@@ -281,6 +291,8 @@ private fun VoltCraftRoot(activity: Activity, viewModel: VoltCraftViewModel) {
                         onToggleFloatingHud = { toggleFloatingHud(!settings.floatingHudEnabled) },
                         onEnable2S = { viewModel.setCellArchitecture(CellArchitecture.DUAL_CELL_2S, 2.0) },
                         onDismissCalibrationHint = { viewModel.dismissCalibrationWizard() },
+                        onDismissWelcomeGuide = { viewModel.dismissWelcomeGuide() },
+                        onOpenGuide = { showGuide = true },
                         onOpenSettings = { showSettings = true }
                     )
 
@@ -405,5 +417,9 @@ private fun VoltCraftRoot(activity: Activity, viewModel: VoltCraftViewModel) {
             onExportCsv = { csvExportLauncher.launch("voltcraft_report.csv") },
             onExportJson = { jsonExportLauncher.launch("voltcraft_report.json") }
         )
+    }
+
+    if (showGuide) {
+        GuideSheet(onDismiss = { showGuide = false })
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.voltcraft.lab.core.DiagnosticMarkerType
 import com.voltcraft.lab.data.db.ChargeSessionEntity
 import com.voltcraft.lab.ui.SelectedSessionXRay
 import com.voltcraft.lab.ui.components.ChargeCurveXRayCanvas
@@ -70,7 +71,7 @@ fun HistoryXRayScreen(
                 ) {
                     Icon(VoltIcons.Back, contentDescription = "Back", tint = VoltColors.LaserCyan, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Charge Curve X-Ray", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = VoltColors.TextPrimary)
+                    Text("Charging Speed & Heat Chart", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = VoltColors.TextPrimary)
                 }
                 Icon(
                     VoltIcons.Trash,
@@ -89,34 +90,53 @@ fun HistoryXRayScreen(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text("${"%.0f".format(s.startLevel)}% → ${"%.0f".format(s.endLevel)}%", style = TabularMono.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VoltColors.ElectricEmerald))
-                        Text("Peak ${"%.1f".format(s.peakWatts)}W · Max ${"%.1f".format(s.maxTempC)}°C", style = TabularMono.copy(fontSize = 10.sp, color = VoltColors.TextSecondary))
+                        Text("Top ${"%.1f".format(s.peakWatts)} W · Max ${"%.1f".format(s.maxTempC)}°C", style = TabularMono.copy(fontSize = 10.sp, color = VoltColors.TextSecondary))
                     }
                 }
             }
+
+            Text(
+                "Slide your finger left or right across the chart to inspect charging speed and battery temperature at any minute.",
+                fontSize = 11.sp,
+                color = VoltColors.TextSecondary
+            )
 
             ChargeCurveXRayCanvas(
                 points = selectedXRay.points,
                 markers = selectedXRay.markers
             )
 
-            // Diagnostic markers list
+            // Diagnostic markers in plain English
             Text(
-                "SMART DIAGNOSTIC MARKERS (${selectedXRay.markers.size})",
-                style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 1.sp, color = VoltColors.TextSecondary)
+                "KEY MOMENTS FOUND (${selectedXRay.markers.size})",
+                style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 0.8.sp, color = VoltColors.TextSecondary)
             )
             if (selectedXRay.markers.isEmpty()) {
                 GlassCard(modifier = Modifier.fillMaxWidth(), padding = 12.dp) {
-                    Text("No thermal cliffs or taper knees detected in this window.", fontSize = 12.sp, color = VoltColors.TextTertiary)
+                    Text("Smooth charge — no overheating slowdowns detected.", fontSize = 12.sp, color = VoltColors.TextTertiary)
                 }
             } else {
                 selectedXRay.markers.forEach { m ->
                     val mc = markerColor(m.type)
+                    val friendlyTitle = when (m.type) {
+                        DiagnosticMarkerType.PEAK_POWER -> "Fastest Speed"
+                        DiagnosticMarkerType.THERMAL_THROTTLE_CLIFF -> "Slowed Down (Too Warm)"
+                        DiagnosticMarkerType.CC_CV_KNEE -> "Normal Slowdown Near Full"
+                        DiagnosticMarkerType.TRUE_SATURATION -> "Actually 100% Full"
+                    }
+                    val helper = when (m.type) {
+                        DiagnosticMarkerType.PEAK_POWER -> "Highest charging power during this charge."
+                        DiagnosticMarkerType.THERMAL_THROTTLE_CLIFF -> "Phone reduced speed to keep the battery cool."
+                        DiagnosticMarkerType.CC_CV_KNEE -> "Healthy slow-down above ~70–85% to protect battery life."
+                        DiagnosticMarkerType.TRUE_SATURATION -> "Power slowed below 60 mA — truly full."
+                    }
                     GlassCard(modifier = Modifier.fillMaxWidth(), accentBorder = mc.copy(alpha = 0.55f), padding = 12.dp) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(modifier = Modifier.size(10.dp).background(mc, RoundedCornerShape(50)))
+                        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(modifier = Modifier.padding(top = 4.dp).size(10.dp).background(mc, RoundedCornerShape(50)))
                             Column {
-                                Text(m.type.title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = mc)
+                                Text(friendlyTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = mc)
                                 Text(m.detail, style = TabularMono.copy(fontSize = 11.sp, color = VoltColors.TextPrimary))
+                                Text(helper, fontSize = 10.sp, color = VoltColors.TextTertiary, modifier = Modifier.padding(top = 2.dp))
                             }
                         }
                     }
@@ -137,23 +157,30 @@ fun HistoryXRayScreen(
     ) {
         // Export & Settings quick strip
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionStripButton("Export CSV", VoltIcons.Download, VoltColors.LaserCyan, onExportCsv, Modifier.weight(1f))
-            ActionStripButton("Export JSON", VoltIcons.Download, VoltColors.ElectricEmerald, onExportJson, Modifier.weight(1f))
+            ActionStripButton("Save CSV", VoltIcons.Download, VoltColors.LaserCyan, onExportCsv, Modifier.weight(1f))
+            ActionStripButton("Save JSON", VoltIcons.Download, VoltColors.ElectricEmerald, onExportJson, Modifier.weight(1f))
             ActionStripButton("Settings", VoltIcons.Settings, VoltColors.TextSecondary, onOpenSettings, Modifier.weight(1f))
         }
 
-        Text(
-            "CHARGE SESSION HISTORY (${sessions.size})",
-            style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 1.sp, color = VoltColors.TextSecondary),
-            modifier = Modifier.padding(top = 4.dp)
-        )
+        Column(modifier = Modifier.padding(top = 4.dp)) {
+            Text(
+                "PAST CHARGING SESSIONS (${sessions.size})",
+                style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 0.8.sp, color = VoltColors.TextSecondary)
+            )
+            Text(
+                "Tap any session below to see its speed & temperature chart.",
+                fontSize = 11.sp,
+                color = VoltColors.TextTertiary
+            )
+        }
 
         if (sessions.isEmpty()) {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    "No charge sessions recorded yet. Plug in your phone — VoltCraft automatically logs the CC/CV curve, thermal throttle cliffs, and capacity estimates while charging, then shuts down immediately on unplug.",
+                    "No charging sessions saved yet.\n\nNext time you plug in your phone, VoltCraft automatically records the speed and heat chart, then stops the moment you unplug.",
                     fontSize = 12.sp,
-                    color = VoltColors.TextTertiary
+                    color = VoltColors.TextSecondary,
+                    lineHeight = 18.sp
                 )
             }
         } else {
@@ -177,7 +204,7 @@ fun HistoryXRayScreen(
                                 )
                                 if (s.isTrueSaturated) {
                                     Text(
-                                        "SATURATED",
+                                        "100% FULL",
                                         style = TabularMono.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold, color = VoltColors.ElectricEmerald),
                                         modifier = Modifier
                                             .background(VoltColors.ElectricEmerald.copy(alpha = 0.14f), RoundedCornerShape(4.dp))
@@ -186,13 +213,13 @@ fun HistoryXRayScreen(
                                 }
                             }
                             Text(
-                                "${s.cableProfileName} · ${durMin}m · ${s.pluggedSource}",
+                                "${s.cableProfileName} · ${durMin} min · ${s.pluggedSource}",
                                 fontSize = 11.sp,
                                 color = VoltColors.TextSecondary
                             )
                             Text(
-                                "Peak ${"%.1f".format(s.peakWatts)}W · Avg ${"%.1f".format(s.avgWatts)}W · Max ${"%.1f".format(s.maxTempC)}°C" +
-                                    (s.estimatedCapacityMah?.let { " · Est ${"%.0f".format(it)}mAh" } ?: ""),
+                                "Top ${"%.1f".format(s.peakWatts)} W · Avg ${"%.1f".format(s.avgWatts)} W · Max ${"%.1f".format(s.maxTempC)}°C" +
+                                    (s.estimatedCapacityMah?.let { " · Est ${"%.0f".format(it)} mAh" } ?: ""),
                                 style = TabularMono.copy(fontSize = 10.sp, color = VoltColors.TextTertiary),
                                 modifier = Modifier.padding(top = 2.dp)
                             )

@@ -115,7 +115,7 @@ class ChargingMonitorService : Service() {
         NotificationCompat.Builder(this, SafetyAlarmController.CHANNEL_MONITOR)
             .setSmallIcon(R.drawable.ic_stat_voltcraft)
             .setContentTitle("Charging · $levelPct% · ${"%.1f".format(watts)} W")
-            .setContentText("Battery temp ${"%.1f".format(tempC)}°C · Zero-drain monitor active")
+            .setContentText("Temp ${"%.1f".format(tempC)}°C · Stops automatically when unplugged")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)

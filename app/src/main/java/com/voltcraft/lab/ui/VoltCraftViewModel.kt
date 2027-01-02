@@ -430,6 +430,10 @@ class VoltCraftViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch { settingsStore.dismissCalibrationWizard() }
     }
 
+    fun dismissWelcomeGuide() {
+        viewModelScope.launch { settingsStore.dismissWelcomeGuide() }
+    }
+
     fun setDesignCapacity(mah: Int) {
         viewModelScope.launch { settingsStore.updateDesignCapacity(mah, confirmed = true) }
     }

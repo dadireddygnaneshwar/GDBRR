@@ -87,10 +87,16 @@ fun HealthScreen(
         // True Hardware Capacity Ring
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Text(
-                "BATTERY HEALTH & CAPACITY",
+                "BATTERY HEALTH",
                 style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 1.sp, color = VoltColors.TextSecondary)
             )
-            Spacer(Modifier.height(6.dp))
+            Text(
+                "How much charge your battery still holds compared to when it was brand new.",
+                fontSize = 11.sp,
+                color = VoltColors.TextTertiary,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            Spacer(Modifier.height(4.dp))
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 HealthRingGauge(
                     healthPercent = healthPct,
@@ -102,34 +108,41 @@ fun HealthScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 HealthMetric(
                     "CYCLES",
-                    if (sample.cycleCount >= 0) "${sample.cycleCount}" else "N/A (API<34)"
+                    if (sample.cycleCount >= 0) "${sample.cycleCount}" else "Not shown"
                 )
-                HealthMetric("HAL STATUS", healthStatusText)
-                HealthMetric("SESSIONS", "$capacitySampleCount / 15")
-                HealthMetric("DESIGN", "${settings.designCapacityMah}")
+                HealthMetric("CONDITION", healthStatusText)
+                HealthMetric("MEASURED", "$capacitySampleCount / 15")
+                HealthMetric("NEW SIZE", "${settings.designCapacityMah}")
             }
             if (estimatedCapacityMah == null) {
                 Text(
-                    "Charge uninterrupted by ≥20% (e.g., 30% → 80%) to calibrate real hardware capacity.",
+                    "How to unlock: Charge continuously by 20% or more without unplugging (for example, 30% → 80%). Each full charge improves accuracy.",
                     fontSize = 11.sp,
-                    color = VoltColors.TextTertiary,
-                    modifier = Modifier.padding(top = 8.dp)
+                    color = VoltColors.LaserCyan.copy(alpha = 0.9f),
+                    modifier = Modifier.padding(top = 8.dp),
+                    lineHeight = 16.sp
                 )
             }
         }
 
-        // Interactive Li-Ion Wear Cycle Simulator
+        // Interactive Charge Limit Wear Simulator
         GlassCard(modifier = Modifier.fillMaxWidth(), accentBorder = VoltColors.ElectricEmerald.copy(alpha = 0.45f)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "LI-ION WEAR SIMULATOR",
-                    style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 1.sp, color = VoltColors.ElectricEmerald)
+                    "CHARGE LIMIT SIMULATOR",
+                    style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 0.8.sp, color = VoltColors.ElectricEmerald)
                 )
                 Text(
-                    "Target ${simTarget.roundToInt()}%",
+                    "Stop at ${simTarget.roundToInt()}%",
                     style = TabularMono.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = VoltColors.ElectricEmerald)
                 )
             }
+            Text(
+                "Slide to see how unplugging earlier slows battery aging over 1–2 years.",
+                fontSize = 11.sp,
+                color = VoltColors.TextTertiary,
+                modifier = Modifier.padding(top = 2.dp)
+            )
             Slider(
                 value = simTarget,
                 onValueChange = { simTarget = it },
@@ -140,31 +153,50 @@ fun HealthScreen(
                 )
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                HealthMetric("WEAR / CHARGE", "${"%.2f".format(wear.cycleWearPerCharge)} cyc")
-                HealthMetric("1 YR EST.", "${"%.1f".format(wear.projectedHealth1Yr)}%")
-                HealthMetric("2 YR EST.", "${"%.1f".format(wear.projectedHealth2Yr)}%")
-                HealthMetric("TO 80%", "${wear.fullEquivalentLifespanCharges} chg")
+                HealthMetric("WEAR / CHARGE", "${"%.2f".format(wear.cycleWearPerCharge)}×")
+                HealthMetric("AFTER 1 YR", "${"%.1f".format(wear.projectedHealth1Yr)}%")
+                HealthMetric("AFTER 2 YR", "${"%.1f".format(wear.projectedHealth2Yr)}%")
+                HealthMetric("CHARGES TO 80%", "${wear.fullEquivalentLifespanCharges}")
             }
+            val savedPct = ((1.0 - wear.cycleWearPerCharge) * 100).roundToInt()
             Text(
-                "At ${simTarget.roundToInt()}% cap vs 100% (1.00 cycle), voltage stress is reduced by ${((1.0 - wear.cycleWearPerCharge) * 100).roundToInt()}% per charge.",
+                if (simTarget.roundToInt() >= 100) {
+                    "Charging to 100% puts maximum stress on the battery (1.00 full wear cycle each time)."
+                } else {
+                    "Stopping at ${simTarget.roundToInt()}% causes $savedPct% less battery wear per charge than always going to 100%."
+                },
                 fontSize = 11.sp,
                 color = VoltColors.TextSecondary,
                 modifier = Modifier.padding(top = 6.dp)
             )
         }
 
-        // Zero-Drain Deep Sleep vs Awake (Wakelock) Breakdown
+        // Overnight / Screen-Off Sleep Analytics
         GlassCard(modifier = Modifier.fillMaxWidth()) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "OVERNIGHT & STANDBY SLEEP",
+                    style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 0.8.sp, color = VoltColors.TextSecondary)
+                )
+                if (sleepSessions.isNotEmpty()) {
+                    val tag = if (avgDeepSleepPct >= 85.0) "Great rest" else if (avgDeepSleepPct >= 70.0) "Okay" else "Check apps"
+                    val tc = if (avgDeepSleepPct >= 85.0) VoltColors.ElectricEmerald else if (avgDeepSleepPct >= 70.0) VoltColors.LaserCyan else VoltColors.ThermalAmber
+                    Text(tag, style = TabularMono.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = tc))
+                }
+            }
             Text(
-                "ZERO-DRAIN SLEEP ANALYTICS",
-                style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 1.sp, color = VoltColors.TextSecondary)
+                "Shows whether your phone truly rests with the screen off, or if apps keep waking it up and draining battery.",
+                fontSize = 11.sp,
+                color = VoltColors.TextTertiary,
+                modifier = Modifier.padding(top = 2.dp)
             )
             Spacer(Modifier.height(8.dp))
             if (sleepSessions.isEmpty()) {
                 Text(
-                    "No screen-off windows recorded yet. Lock your phone unplugged — VoltCraft computes exact Deep Sleep % with 0% background polling on next wake.",
+                    "No standby data yet. Just lock your phone unplugged — VoltCraft automatically calculates this the next time you unlock (uses zero background battery).",
                     fontSize = 11.sp,
-                    color = VoltColors.TextTertiary
+                    color = VoltColors.TextSecondary,
+                    lineHeight = 16.sp
                 )
             } else {
                 val sleepFrac = (avgDeepSleepPct / 100.0).toFloat().coerceIn(0f, 1f)
@@ -178,10 +210,10 @@ fun HealthScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    HealthMetric("DEEP SLEEP", "${"%.1f".format(avgDeepSleepPct)}%", VoltColors.LaserCyan)
-                    HealthMetric("WAKELOCK", "${"%.1f".format(100.0 - avgDeepSleepPct)}%", VoltColors.ThermalAmber)
-                    HealthMetric("OFF DRAIN", "${"%.2f".format(avgSleepPctHr)}%/h")
-                    HealthMetric("OFF mAh/h", "${"%.0f".format(avgSleepMahHr)}")
+                    HealthMetric("RESTING", "${"%.1f".format(avgDeepSleepPct)}%", VoltColors.LaserCyan)
+                    HealthMetric("KEPT AWAKE", "${"%.1f".format(100.0 - avgDeepSleepPct)}%", VoltColors.ThermalAmber)
+                    HealthMetric("DROP / HR", "${"%.2f".format(avgSleepPctHr)}%")
+                    HealthMetric("POWER / HR", "${"%.0f".format(avgSleepMahHr)} mAh")
                 }
                 Spacer(Modifier.height(8.dp))
                 sleepSessions.take(4).forEach { sl ->
@@ -190,7 +222,7 @@ fun HealthScreen(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("${mins}m off · ${"%.0f".format(sl.deepSleepPercent)}% sleep", style = TabularMono.copy(fontSize = 11.sp, color = VoltColors.TextPrimary))
+                        Text("${mins}m locked · ${"%.0f".format(sl.deepSleepPercent)}% rested", style = TabularMono.copy(fontSize = 11.sp, color = VoltColors.TextPrimary))
                         Text("-${"%.0f".format(sl.drainMah)} mAh (${"%.2f".format(sl.percentPerHour)}%/h)", style = TabularMono.copy(fontSize = 11.sp, color = VoltColors.TextSecondary))
                     }
                 }
@@ -201,12 +233,12 @@ fun HealthScreen(
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "SCREEN-ON & APP DRAIN",
-                    style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 1.sp, color = VoltColors.TextSecondary)
+                    "APP BATTERY USE (SCREEN ON)",
+                    style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 0.8.sp, color = VoltColors.TextSecondary)
                 )
                 if (!hasUsagePerm) {
                     Text(
-                        "Enable Usage Access",
+                        "Turn On",
                         style = TabularMono.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = VoltColors.LaserCyan),
                         modifier = Modifier.clickable {
                             runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
@@ -214,11 +246,17 @@ fun HealthScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(6.dp))
+            Text(
+                "Shows which apps were open when your battery drained while using the phone.",
+                fontSize = 11.sp,
+                color = VoltColors.TextTertiary,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                HealthMetric("ON DRAIN", if (screenSessions.isNotEmpty()) "${"%.1f".format(avgScreenPctHr)}%/h" else "--")
-                HealthMetric("ON mAh/h", if (screenSessions.isNotEmpty()) "${"%.0f".format(avgScreenMahHr)}" else "--")
-                HealthMetric("WINDOWS", "${screenSessions.size}")
+                HealthMetric("DROP / HR", if (screenSessions.isNotEmpty()) "${"%.1f".format(avgScreenPctHr)}%" else "--")
+                HealthMetric("POWER / HR", if (screenSessions.isNotEmpty()) "${"%.0f".format(avgScreenMahHr)} mAh" else "--")
+                HealthMetric("SESSIONS", "${screenSessions.size}")
             }
             if (appDrains.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
@@ -234,10 +272,11 @@ fun HealthScreen(
                 }
             } else if (!hasUsagePerm) {
                 Text(
-                    "Grant optional Usage Access to attribute screen-on mAh once at screen-off with zero background polling.",
+                    "Optional: tap \"Turn On\" above to allow Usage Access. VoltCraft checks it once when you lock your screen — never continuously in the background.",
                     fontSize = 11.sp,
-                    color = VoltColors.TextTertiary,
-                    modifier = Modifier.padding(top = 6.dp)
+                    color = VoltColors.TextSecondary,
+                    modifier = Modifier.padding(top = 6.dp),
+                    lineHeight = 16.sp
                 )
             }
         }
@@ -249,7 +288,7 @@ fun HealthScreen(
 @Composable
 private fun HealthMetric(label: String, value: String, color: Color = VoltColors.TextPrimary) {
     Column {
-        Text(label, style = TabularMono.copy(fontSize = 9.sp, color = VoltColors.TextTertiary))
+        Text(label, style = TabularMono.copy(fontSize = 8.sp, color = VoltColors.TextTertiary))
         Text(value, style = TabularMono.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = color))
     }
 }

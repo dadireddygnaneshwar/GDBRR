@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.voltcraft.lab.core.CapacityHealthEstimator
 import com.voltcraft.lab.core.CellArchitecture
+import com.voltcraft.lab.core.ChargePhase
 import com.voltcraft.lab.core.ChargingStatus
 import com.voltcraft.lab.core.EtaPrediction
 import com.voltcraft.lab.core.NormalizedSample
@@ -41,6 +42,7 @@ import com.voltcraft.lab.ui.theme.TabularMono
 import com.voltcraft.lab.ui.theme.VoltColors
 import com.voltcraft.lab.ui.theme.VoltIcons
 import com.voltcraft.lab.ui.theme.accentForTelemetry
+import kotlin.math.abs
 
 @Composable
 fun PulseScreen(
@@ -58,16 +60,27 @@ fun PulseScreen(
     onToggleFloatingHud: () -> Unit,
     onEnable2S: () -> Unit,
     onDismissCalibrationHint: () -> Unit,
+    onDismissWelcomeGuide: () -> Unit,
+    onOpenGuide: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val isCharging = sample.isPluggedIn && sample.status != ChargingStatus.DISCHARGING
     val accent = accentForTelemetry(sample.powerWatts, sample.tempC, isCharging)
     val maxScale = if (settings.cellArchitecture == CellArchitecture.DUAL_CELL_2S) 120f else 65f
+
     val statusLabel = when {
-        sample.status == ChargingStatus.FULL -> "Full · ${sample.plugged.label}"
-        isCharging -> "${eta.phase.label} · ${sample.plugged.label}"
-        else -> "Discharging · Battery"
+        sample.status == ChargingStatus.FULL -> "Fully Charged"
+        isCharging -> when (eta.phase) {
+            ChargePhase.CC_FAST -> "Fast Charging · ${sample.plugged.label}"
+            ChargePhase.CV_TAPER -> "Gentle Top-Up · ${sample.plugged.label}"
+            ChargePhase.SATURATING -> "Finishing 100% · ${sample.plugged.label}"
+            ChargePhase.COMPLETE -> "Fully Charged"
+            ChargePhase.DISCHARGING -> "Using Battery"
+        }
+        else -> "Using Battery"
     }
+
+    val plainSummary = buildPlainSummary(sample, eta, isCharging)
 
     Column(
         modifier = Modifier
@@ -76,10 +89,10 @@ fun PulseScreen(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Guided Dual-Cell 2S Calibration Banner (1-tap)
-        if (!settings.calibrationWizardDismissed && settings.cellArchitecture == CellArchitecture.SINGLE_CELL_1S) {
+        // First-launch 3-step welcome card (dismissible; guide always available via "?" icon)
+        if (!settings.welcomeGuideDismissed) {
             GlassCard(
-                accentBorder = VoltColors.LaserCyan,
+                accentBorder = VoltColors.LaserCyan.copy(alpha = 0.65f),
                 padding = 12.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -88,20 +101,74 @@ fun PulseScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Welcome to VoltCraft",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = VoltColors.LaserCyan
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SmallPillButton("Guide", VoltColors.LaserCyan, onClick = onOpenGuide)
+                        SmallPillButton("Got it", VoltColors.TextSecondary, onClick = onDismissWelcomeGuide)
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "• Live: Real-time charging speed, heat & finish times.\n" +
+                        "• Test: Check cable quality or find what drains battery.\n" +
+                        "• Health: Battery wear, charge limits & overnight sleep.\n" +
+                        "• History: Saved charging charts (tap ? anytime for help).",
+                    fontSize = 11.sp,
+                    color = VoltColors.TextSecondary,
+                    lineHeight = 16.sp
+                )
+            }
+        }
+
+        // Plain-English live status banner
+        GlassCard(padding = 11.dp, accentBorder = accent.copy(alpha = 0.45f), modifier = Modifier.fillMaxWidth()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(modifier = Modifier.size(8.dp).background(accent, RoundedCornerShape(50)))
+                Text(
+                    text = plainSummary,
+                    fontSize = 12.sp,
+                    color = VoltColors.TextPrimary,
+                    lineHeight = 16.sp
+                )
+            }
+        }
+
+        // Guided Dual-Cell 2S Calibration Banner (1-tap)
+        if (!settings.calibrationWizardDismissed && settings.cellArchitecture == CellArchitecture.SINGLE_CELL_1S) {
+            GlassCard(
+                accentBorder = VoltColors.PrecisionIndigo.copy(alpha = 0.7f),
+                padding = 12.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                         Text(
-                            "65W–150W Dual-Cell Phone?",
-                            style = TabularMono.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = VoltColors.LaserCyan)
+                            "Using a 65W–150W super-fast charger?",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = VoltColors.TextPrimary
                         )
                         Text(
-                            "SuperVOOC/HyperCharge devices halve HAL voltage. Tap to enable 2S wattage.",
+                            "Some dual-battery phones show half their real speed. Tap Enable if your watts look too low.",
                             fontSize = 11.sp,
                             color = VoltColors.TextSecondary,
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SmallPillButton("2S", VoltColors.LaserCyan, onClick = onEnable2S)
+                        SmallPillButton("Enable", VoltColors.LaserCyan, onClick = onEnable2S)
                         SmallPillButton("Skip", VoltColors.TextSecondary, onClick = onDismissCalibrationHint)
                     }
                 }
@@ -114,7 +181,7 @@ fun PulseScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(VoltIcons.Warning, null, tint = VoltColors.ThermalAmber, modifier = Modifier.size(16.dp))
                     Text(
-                        "Unrestricted battery recommended so charging alarms fire reliably in background.",
+                        "Tap here to set Battery usage to 'Unrestricted' so charging alerts always ring on time.",
                         fontSize = 11.sp,
                         color = VoltColors.ThermalAmber
                     )
@@ -138,22 +205,22 @@ fun PulseScreen(
             )
         }
 
-        // Dual CC/CV ETA pills
+        // Dual ETA cards in plain language
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             EtaPill(
-                label = "TO 80% SWEET SPOT",
+                label = "TIME TO 80%",
                 value = formatMinutes(eta.minutesTo80, isCharging, sample.levelPercent >= 80f),
-                sub = if (isCharging) "CC Fast Phase" else "Unplugged",
+                sub = if (isCharging) "Fastest, healthiest spot" else "Plug in to estimate",
                 accent = VoltColors.ElectricEmerald,
                 modifier = Modifier.weight(1f)
             )
             EtaPill(
-                label = "TRUE 100% FULL",
+                label = "TIME TO 100%",
                 value = formatMinutes(eta.minutesTo100, isCharging, sample.levelPercent >= 100f),
-                sub = if (isCharging) "CV Taper k=${"%.2f".format(settings.learnedTaperK)}" else "${"%.0f".format(eta.estimatedRemainingMah)} mAh used",
+                sub = if (isCharging) "Last 20% slows gently" else "Used ~${"%.0f".format(eta.estimatedRemainingMah)} mAh",
                 accent = VoltColors.LaserCyan,
                 modifier = Modifier.weight(1f)
             )
@@ -167,12 +234,12 @@ fun PulseScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "LIVE 60S TELEMETRY",
-                    style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 1.sp, color = VoltColors.TextSecondary)
+                    "SPEED & HEAT (LAST 60 SECONDS)",
+                    style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 0.8.sp, color = VoltColors.TextSecondary)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LegendDot("W", accent)
-                    LegendDot("°C", VoltColors.ThermalAmber)
+                    LegendDot("Speed (W)", accent)
+                    LegendDot("Temp (°C)", VoltColors.ThermalAmber)
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -183,16 +250,27 @@ fun PulseScreen(
                 version = sparklineVersion,
                 wattColor = accent
             )
+            Text(
+                "Flat line = steady power. Sudden drop while warm = phone slowed down to cool off.",
+                fontSize = 10.sp,
+                color = VoltColors.TextTertiary,
+                modifier = Modifier.padding(top = 6.dp)
+            )
         }
 
-        // Quick Action Chips
+        // Quick Action Chips with clear ON/OFF state
+        Text(
+            "QUICK ALERTS & OVERLAY",
+            style = TabularMono.copy(fontSize = 10.sp, letterSpacing = 0.8.sp, color = VoltColors.TextSecondary)
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             QuickChip(
                 icon = VoltIcons.Bolt,
-                label = "Limit ${settings.chargeLimitPercent}%",
+                label = "Stop ${settings.chargeLimitPercent}%",
+                status = if (settings.chargeLimitEnabled) "Alert ON" else "Off",
                 active = settings.chargeLimitEnabled,
                 activeColor = VoltColors.ElectricEmerald,
                 onClick = onToggleChargeLimit,
@@ -200,7 +278,8 @@ fun PulseScreen(
             )
             QuickChip(
                 icon = VoltIcons.Temp,
-                label = "${"%.0f".format(settings.overheatThresholdC)}°C Guard",
+                label = "${"%.0f".format(settings.overheatThresholdC)}°C Heat",
+                status = if (settings.overheatAlertEnabled) "Alert ON" else "Off",
                 active = settings.overheatAlertEnabled,
                 activeColor = VoltColors.ThermalAmber,
                 onClick = onToggleOverheat,
@@ -208,7 +287,8 @@ fun PulseScreen(
             )
             QuickChip(
                 icon = VoltIcons.Pill,
-                label = "Live Pill",
+                label = "Mini Bubble",
+                status = if (settings.floatingHudEnabled) "Showing" else "Off",
                 active = settings.floatingHudEnabled,
                 activeColor = VoltColors.LaserCyan,
                 onClick = onToggleFloatingHud,
@@ -216,7 +296,7 @@ fun PulseScreen(
             )
         }
 
-        // Compact hardware stats strip
+        // Friendly hardware summary strip
         val healthPct = estimatedCapacityMah?.let {
             CapacityHealthEstimator.computeHealthPercent(it, settings.designCapacityMah.toDouble())
         }
@@ -225,10 +305,17 @@ fun PulseScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                StatCell("CELL ARCH", if (settings.cellArchitecture == CellArchitecture.DUAL_CELL_2S) "2S (2×)" else if (settings.cellArchitecture == CellArchitecture.CUSTOM) "${"%.2f".format(settings.customMultiplier)}×" else "1S")
-                StatCell("HAL UNIT", if (sample.detectedUnitIsMicroAmps) "µA Auto" else "mA Auto")
-                StatCell("HEALTH", healthPct?.let { "${"%.1f".format(it)}%" } ?: "Calibr.")
-                StatCell("TECH", sample.technology.take(6))
+                StatCell(
+                    "BATTERY TYPE",
+                    when (settings.cellArchitecture) {
+                        CellArchitecture.DUAL_CELL_2S -> "2-Cell (2×)"
+                        CellArchitecture.CUSTOM -> "${"%.1f".format(settings.customMultiplier)}× Custom"
+                        else -> "1-Cell"
+                    }
+                )
+                StatCell("SENSOR", if (sample.detectedUnitIsMicroAmps) "Auto (µA)" else "Auto (mA)")
+                StatCell("HEALTH", healthPct?.let { "${"%.1f".format(it)}%" } ?: "Needs charge")
+                StatCell("TYPE", sample.technology.take(6))
             }
         }
 
@@ -236,12 +323,31 @@ fun PulseScreen(
     }
 }
 
+private fun buildPlainSummary(sample: NormalizedSample, eta: EtaPrediction, isCharging: Boolean): String = when {
+    sample.tempC >= 41.0 -> "Battery is hot (${"%.1f".format(sample.tempC)}°C). Pause heavy use or fast charging so it can cool."
+    sample.tempC >= 38.0 && isCharging -> "Battery is getting warm (${"%.1f".format(sample.tempC)}°C) — charging may slow down automatically."
+    sample.status == ChargingStatus.FULL || (isCharging && eta.phase == ChargePhase.COMPLETE) ->
+        "Battery is completely full and resting. Safe to unplug."
+    isCharging && sample.levelPercent >= 98f ->
+        "Finishing the last few percent slowly so the battery truly reaches 100%."
+    isCharging && sample.levelPercent >= 80f ->
+        "Slowing down gently above 80% to protect long-term battery health."
+    isCharging && sample.powerWatts >= 18.0 ->
+        "Fast charging at ${"%.1f".format(sample.powerWatts)} W — temperature is safe (${"%.1f".format(sample.tempC)}°C)."
+    isCharging ->
+        "Charging normally at ${"%.1f".format(sample.powerWatts)} W (${"%.1f".format(sample.tempC)}°C)."
+    abs(sample.powerWatts) >= 5.0 ->
+        "Using heavy battery power right now (${"%.1f".format(abs(sample.powerWatts))} W) — screen or heavy apps are active."
+    else ->
+        "Running on battery normally — cool at ${"%.1f".format(sample.tempC)}°C and light power use."
+}
+
 @Composable
 private fun EtaPill(label: String, value: String, sub: String, accent: Color, modifier: Modifier) {
     GlassCard(modifier = modifier, padding = 12.dp, cornerRadius = 15.dp) {
         Text(
             text = label,
-            style = TabularMono.copy(fontSize = 9.sp, letterSpacing = 0.8.sp, color = VoltColors.TextTertiary)
+            style = TabularMono.copy(fontSize = 9.sp, letterSpacing = 0.7.sp, color = VoltColors.TextTertiary)
         )
         Spacer(Modifier.height(4.dp))
         Text(
@@ -250,7 +356,8 @@ private fun EtaPill(label: String, value: String, sub: String, accent: Color, mo
         )
         Text(
             text = sub,
-            style = TabularMono.copy(fontSize = 10.sp, color = VoltColors.TextSecondary),
+            fontSize = 10.sp,
+            color = VoltColors.TextSecondary,
             modifier = Modifier.padding(top = 2.dp)
         )
     }
@@ -260,6 +367,7 @@ private fun EtaPill(label: String, value: String, sub: String, accent: Color, mo
 private fun QuickChip(
     icon: ImageVector,
     label: String,
+    status: String,
     active: Boolean,
     activeColor: Color,
     onClick: () -> Unit,
@@ -269,22 +377,29 @@ private fun QuickChip(
     val bg = if (active) activeColor.copy(alpha = 0.14f) else VoltColors.SlateSurface
     val border = if (active) activeColor.copy(alpha = 0.65f) else VoltColors.MetallicBorder
     val fg = if (active) activeColor else VoltColors.TextSecondary
-    Row(
+    Column(
         modifier = modifier
             .clip(shape)
             .background(bg, shape)
             .border(1.dp, border, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 8.dp, vertical = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(14.dp))
-        Spacer(Modifier.width(5.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(13.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = label,
+                style = TabularMono.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = fg),
+                maxLines = 1
+            )
+        }
         Text(
-            text = label,
-            style = TabularMono.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = fg),
-            maxLines = 1
+            text = status,
+            fontSize = 9.sp,
+            color = if (active) fg.copy(alpha = 0.9f) else VoltColors.TextTertiary,
+            modifier = Modifier.padding(top = 2.dp)
         )
     }
 }
@@ -298,9 +413,9 @@ private fun SmallPillButton(label: String, color: Color, onClick: () -> Unit) {
             .background(color.copy(alpha = 0.15f), shape)
             .border(1.dp, color.copy(alpha = 0.6f), shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 9.dp, vertical = 5.dp)
     ) {
-        Text(label, style = TabularMono.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = color))
+        Text(label, style = TabularMono.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = color))
     }
 }
 
@@ -308,15 +423,15 @@ private fun SmallPillButton(label: String, color: Color, onClick: () -> Unit) {
 private fun LegendDot(label: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(modifier = Modifier.size(6.dp).background(color, RoundedCornerShape(50)))
-        Text(label, style = TabularMono.copy(fontSize = 10.sp, color = VoltColors.TextSecondary))
+        Text(label, fontSize = 10.sp, color = VoltColors.TextSecondary)
     }
 }
 
 @Composable
 private fun StatCell(label: String, value: String) {
     Column {
-        Text(label, style = TabularMono.copy(fontSize = 9.sp, color = VoltColors.TextTertiary))
-        Text(value, style = TabularMono.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = VoltColors.TextPrimary))
+        Text(label, style = TabularMono.copy(fontSize = 8.sp, color = VoltColors.TextTertiary))
+        Text(value, style = TabularMono.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = VoltColors.TextPrimary))
     }
 }
 

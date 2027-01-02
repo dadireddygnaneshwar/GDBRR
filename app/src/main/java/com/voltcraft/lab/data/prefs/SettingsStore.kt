@@ -38,6 +38,7 @@ data class VoltCraftSettings(
     val activeCableProfileId: Long = -1L,
     val activeCableProfileName: String = "",
     val calibrationWizardDismissed: Boolean = false,
+    val welcomeGuideDismissed: Boolean = false,
     val learnedTaperK: Double = 0.085
 )
 
@@ -75,6 +76,7 @@ class SettingsStore(private val context: Context) {
             activeCableProfileId = p[Keys.ACTIVE_CABLE_ID] ?: -1L,
             activeCableProfileName = p[Keys.ACTIVE_CABLE_NAME] ?: "",
             calibrationWizardDismissed = p[Keys.CALIBRATION_DISMISSED] ?: false,
+            welcomeGuideDismissed = p[Keys.WELCOME_GUIDE_DISMISSED] ?: false,
             learnedTaperK = (p[Keys.LEARNED_TAPER_K] ?: 0.085).coerceIn(0.03, 0.22)
         )
     }
@@ -93,6 +95,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun dismissCalibrationWizard() {
         ds.edit { it[Keys.CALIBRATION_DISMISSED] = true }
+    }
+
+    suspend fun dismissWelcomeGuide() {
+        ds.edit { it[Keys.WELCOME_GUIDE_DISMISSED] = true }
     }
 
     suspend fun updateDesignCapacity(mah: Int, confirmed: Boolean = true) {
@@ -255,6 +261,7 @@ class SettingsStore(private val context: Context) {
         val ACTIVE_CABLE_ID = longPreferencesKey("active_cable_id")
         val ACTIVE_CABLE_NAME = stringPreferencesKey("active_cable_name")
         val CALIBRATION_DISMISSED = booleanPreferencesKey("calibration_dismissed")
+        val WELCOME_GUIDE_DISMISSED = booleanPreferencesKey("welcome_guide_dismissed")
         val LEARNED_TAPER_K = doublePreferencesKey("learned_taper_k")
 
         val SLEEP_WALL = longPreferencesKey("sleep_wall")

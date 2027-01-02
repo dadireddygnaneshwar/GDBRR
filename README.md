@@ -5,7 +5,7 @@
 [![Platform](https://img.shields.io/badge/Android-10%2B%20(API%2029%E2%80%9335)-00E676?style=flat-square)](https://developer.android.com)
 [![Language](https://img.shields.io/badge/Kotlin-2.0.21-536DFE?style=flat-square)](https://kotlinlang.org)
 [![UI](https://img.shields.io/badge/Jetpack%20Compose-Material%203-00E5FF?style=flat-square)](https://developer.android.com/compose)
-[![Release APK](https://img.shields.io/badge/Release%20APK-2.46%20MiB%20(R8)-00E676?style=flat-square)](https://github.com/dadireddygnaneshwar/GDBRR/releases/tag/v1.0.0)
+[![Release APK](https://img.shields.io/badge/Release%20APK-2.49%20MiB%20(R8)-00E676?style=flat-square)](https://github.com/dadireddygnaneshwar/GDBRR/releases/tag/v1.1.0)
 [![Privacy](https://img.shields.io/badge/INTERNET%20Permission-NONE-FFB300?style=flat-square)](#privacy--permissions-audit)
 [![License](https://img.shields.io/badge/License-BSD%203--Clause-8B9BB2?style=flat-square)](LICENSE)
 
@@ -13,30 +13,30 @@ VoltCraft is a **100% offline** Android battery intelligence instrument built wi
 
 ---
 
-## Download & Quick Install (`v1.0.0`)
+## Download & Quick Install (`v1.1.0`)
 
-- **Release:** [VoltCraft v1.0.0](https://github.com/dadireddygnaneshwar/GDBRR/releases/tag/v1.0.0)
-- **Direct APK Download:** [VoltCraft-v1.0.0.apk](https://github.com/dadireddygnaneshwar/GDBRR/raw/main/releases/VoltCraft-v1.0.0.apk)
-- **File:** `VoltCraft-v1.0.0.apk` (`2,579,820 bytes` / `2.46 MiB` / `2.58 MB`)
-- **SHA-256:** `efff0ae51a35530e9aadb2f6156a67becd1ab28dc537f00eef099f97bb90278f`
+- **Release:** [VoltCraft v1.1.0](https://github.com/dadireddygnaneshwar/GDBRR/releases/tag/v1.1.0)
+- **Direct APK Download:** [VoltCraft-v1.1.0.apk](https://github.com/dadireddygnaneshwar/GDBRR/raw/main/releases/VoltCraft-v1.1.0.apk)
+- **File:** `VoltCraft-v1.1.0.apk` (`2,612,588 bytes` / `2.49 MiB` / `2.61 MB`)
+- **SHA-256:** `241d6824caea600d8f69390a307efe916f4163b5ace5d73a4a4212c8d7c96361`
 - **Minimum OS:** Android 10 (API 29) · **Target OS:** Android 15 (API 35)
 - **Signing:** Signed with the local debug keystore for immediate physical-device sideloading (`APK Signature Scheme v2`). Use your own private release keystore before any store or public distribution.
 
 ```bash
 # Verify checksum
-sha256sum VoltCraft-v1.0.0.apk
+sha256sum VoltCraft-v1.1.0.apk
 
 # Install onto a connected physical Android device (emulators fake BatteryManager HAL values)
-adb install -r VoltCraft-v1.0.0.apk
+adb install -r VoltCraft-v1.1.0.apk
 ```
 
 ---
 
 ## Hard Engineering Budgets (Verified)
 
-| Metric | Target | Verified `v1.0.0` Result |
+| Metric | Target | Verified `v1.1.0` Result |
 | --- | --- | --- |
-| Release APK Size | 4–7 MB | **`2.46 MiB` (`2.58 MB` / `2,579,820 bytes`)** |
+| Release APK Size | 4–7 MB | **`2.49 MiB` (`2.61 MB` / `2,612,588 bytes`)** |
 | Debug APK Size | — | `25 MB` |
 | Shrinking | R8 full mode + resource shrinking | Enabled (`android.r8.fullMode=true`, `isMinifyEnabled = true`, `isShrinkResources = true`) |
 | `INTERNET` / `ACCESS_NETWORK_STATE` | Forbidden | **Absent** (verified in merged manifest & `aapt2 dump permissions`) |
@@ -49,39 +49,38 @@ adb install -r VoltCraft-v1.0.0.apk
 
 ## Feature Overview
 
-### 1. Pulse — Live Telemetry Cockpit
-- **Kinetic Arc Wattmeter:** Zero-allocation Compose `Canvas` radial gauge with 54 precomputed tick vectors, interpolated state accent color (`Emerald → Cyan → Indigo → Amber → Crimson`), big tabular monospace `W` readout, `mA` / `mV` / `°C` sub-strip, battery `%`, and Android 11+ OS thermal headroom (`PowerManager.getThermalHeadroom(10)`).
-- **Live 60-Second Dual Sparkline:** Rolling `W` + `°C` waveform backed by fixed primitive `FloatRingBuffer`s with zero per-frame allocations.
-- **Two-Phase CC/CV ETA Predictor:** Separate estimates for **Time to 80% Sweet Spot** and **True 100% Full**, modeling Constant Current (0–80%) plus exponential Constant Voltage taper (80–100%).
-- **Quick Action Chips:** One-tap **Charge Limit**, **Thermal Guard**, and optional **Floating Live Pill**.
-- **Guided Dual-Cell (`2S`) Banner:** One-tap prompt for 65W–150W dual-cell phones (OnePlus/Realme/Oppo/Vivo/Xiaomi SuperVOOC/HyperCharge) whose HAL reports half voltage.
+Every screen uses plain-English labels, step-by-step instructions, and an in-app **How VoltCraft Works** guide (`?` button in the top bar) plus a dismissible first-launch welcome card.
 
-### 2. Lab — USB-C Cable Benchmarker & Drain Detective
-- **Cable & Charger Fingerprinter + 60-Second Benchmarker:**
-  - Create named profiles for cables and bricks (e.g., *"Stock 67W + Original Cable"*, *"2m Braided Cable"*, *"Car Charger"*).
-  - Measures **Peak W**, **Sustained Avg W**, **Voltage Sag Std-Dev (`mV`)**, **Current Ripple / Jitter Index (`%`)**, and **Thermal Rise Rate (`°C/min`)**.
-  - Scores `0–100` with letter grades: **`S` / `A` / `B` / `C` / `Replace Cable`**.
-  - Side-by-side **Gear Leaderboard** stored in Room WAL.
-- **Subsystem Milliwatt Differential Lab ("Drain Detective"):**
-  - Tap **Zero / Tare Baseline** to lock idle draw (`mA` / `mW`).
-  - Adjust in-app **Display Brightness** (10%–100%), **Refresh Rate Target** (`Auto` / `60 Hz` / `120 Hz`), **Flashlight Torch**, and **Speaker Test Tone**, or open Android quick panels for **Wi-Fi**, **5G / Cellular**, and **Bluetooth**.
-  - Shows live **`ΔmW` / `ΔmA` / `%` delta** and estimated battery-life hours gained/lost.
-  - All overrides (torch, tone, brightness, refresh rate) are automatically released in `MainActivity.onStop()`.
+### 1. Live — Real-Time Speed, Heat & Finish Times
+- **Plain-English Status Banner:** Summarizes what is happening right now (fast charging, warming up, slowing down gently near 100%, or battery usage).
+- **Kinetic Arc Wattmeter:** Zero-allocation Compose `Canvas` radial gauge with 54 precomputed tick vectors, interpolated state accent color (`Emerald → Cyan → Indigo → Amber → Crimson`), big tabular monospace `W` readout, `mA (FLOW)` / `mV (VOLT)` / `°C (TEMP)` sub-strip, battery `%`, and Android 11+ OS thermal load (`PowerManager.getThermalHeadroom(10)`).
+- **Speed & Heat (Last 60 Seconds):** Rolling `W` + `°C` waveform backed by fixed primitive `FloatRingBuffer`s with zero per-frame allocations.
+- **Time to 80% & Time to 100%:** Two-phase CC/CV estimates modeling fast charging (0–80%) plus the gentler top-up (80–100%).
+- **Quick Alerts & Overlay Chips:** One-tap **Stop 80%**, **40°C Heat**, and optional **Mini Bubble** with explicit `Alert ON` / `Showing` / `Off` status lines.
+- **Guided 2-Cell Fast-Charge Banner:** One-tap prompt for 65W–150W dual-battery phones (OnePlus/Realme/Oppo/Vivo/Xiaomi) whose sensor reports half wattage.
 
-### 3. Health — True Capacity, Wear Simulator & Sleep Analytics
-- **True Hardware Capacity Ring:** Integrates `BATTERY_PROPERTY_CHARGE_COUNTER` (µAh) across uninterrupted charging sessions (`Δlevel >= 20%`) and applies a **MAD-trimmed weighted rolling median** over the last 15 valid sessions, compared against editable **Design Capacity (mAh)** (pre-seeded via safe `PowerProfile` reflection fallback).
+### 2. Test — Test Cable & Find Drain
+- **Test Cable (60-Second Speed & Quality Test):**
+  - Guided 3-step workflow: name your cable/charger, plug in and run the 60s test, and compare results.
+  - Measures **Top / Avg Speed (`W`)**, **Power Drop (`±mV`)**, **Signal Wobble (`%` jitter)**, and **Heat Rise (`°C/min`)**.
+  - Scores `0–100` with plain meanings: **`S (Excellent)` / `A (Great)` / `B (Good)` / `C (Fair)` / `Replace`**.
+  - Side-by-side saved results leaderboard stored in Room WAL.
+- **Find Drain (Subsystem Power Comparison):**
+  - Guided 3-step workflow: **Save Starting Point**, toggle one feature ON/OFF, wait 3–5 seconds, and read **Change vs Start** (`±mW`, `±mA`, `%`, and estimated battery-life hours gained/lost).
+  - In-app controls for **Screen Brightness** (10%–100%), **Screen Smoothness** (`Auto` / `60 Hz` / `120 Hz`), **Flashlight**, and **Sound Test**, plus quick links to **Wi-Fi**, **5G / Data**, and **Bluetooth**.
+  - All overrides reset automatically in `MainActivity.onStop()`.
+
+### 3. Health — Battery Health, Charge Limits & Sleep
+- **Battery Health Ring:** Integrates `BATTERY_PROPERTY_CHARGE_COUNTER` (µAh) across uninterrupted charging sessions (`Δlevel >= 20%`) and applies a **MAD-trimmed weighted rolling median** over the last 15 valid sessions, compared against editable **New Battery Size (mAh)** (pre-seeded via safe `PowerProfile` reflection fallback).
 - **Android 14+ Cycle Count:** Reads `BatteryManager.EXTRA_CYCLE_COUNT` when available (API 34+).
-- **Interactive Li-Ion Wear Simulator:** Slider from **60% → 100%** grounded in BU-808 empirical stress knots (`80% ≈ 0.22 cycles` vs `100% = 1.00 cycle`), displaying energy-normalized **1-year** and **2-year** projected health and full-equivalent charge lifespan.
-- **Zero-Drain Deep Sleep & Screen-On Analytics:** Displays **Deep Sleep %** vs **Wakelock Awake %**, screen-off `%/hr` & `mAh/hr`, screen-on `%/hr` & `mAh/hr`, and optional per-app discharge attribution.
+- **Charge Limit Simulator:** Slider from **60% → 100%** grounded in BU-808 empirical stress knots (`80% ≈ 0.22×` wear vs `100% = 1.00×`), displaying **After 1 Yr**, **After 2 Yr**, and **Charges to 80%**.
+- **Overnight & Standby Sleep:** Shows **Resting (`Deep Sleep %`)** vs **Kept Awake (`Wakelock %`)**, drop/hour, power/hour, and a quick rating (`Great rest` / `Okay` / `Check apps`).
+- **App Battery Use (Screen On):** Optional one-shot foreground-app attribution computed once when the screen locks.
 
-### 4. History — Charge Curve X-Ray & Settings
-- **Interactive Dual-Axis Charge Curve X-Ray:** Touch-drag crosshair overlaying **Wattage (`W`)** and **Temperature (`°C`)** with live readout strip (`TIME`, `SOC`, `PWR`, `CUR`, `VOLT`, `TEMP`).
-- **Auto-Pinned Diagnostic Markers:**
-  - **Peak Power Point**
-  - **Thermal Throttle Cliff** (`>20%` wattage drop while `>38°C` and `<80%` SoC)
-  - **CC-to-CV Taper Knee**
-  - **True Saturation Point** (`<60 mA` at `>=99%` SoC)
-- **Settings Sheet:** Cell architecture (`1S` / `2S` / `Custom 0.5–4.0×`), Design Capacity editor, Charge Limit (60%–95%), True Saturation alert, Overheat Guard (35°C–48°C), Sudden Unplug alert, Low Battery alert, Progressive Volume ramp, system Alarm Tone picker, Floating Pill toggle, Permission & Battery Optimization shortcuts, and offline **CSV / JSON export** via Storage Access Framework (`CreateDocument`).
+### 4. History — Charging Speed & Heat Chart
+- **Interactive Dual-Axis Chart:** Slide your finger across any saved session to inspect **TIME**, **LEVEL**, **SPEED (`W`)**, **FLOW (`mA`)**, **VOLT (`mV`)**, and **TEMP (`°C`)**.
+- **Auto-Pinned Key Moments:** **Fastest Speed**, **Slowed Down (Too Warm)** (`>20%` drop while `>38°C` and `<80%`), **Normal Slowdown Near Full**, and **Actually 100% Full** (`<60 mA` at `>=99%`).
+- **Settings Sheet:** Plain-English 1-line explanations under every toggle, slider, and permission row — covering phone type (`Normal 1-Cell` / `Fast 2-Cell` / `Custom`), battery size, Charge Limit (60%–95%), True Full Alert, Overheat Alert (35°C–48°C), Unplugged Early Alert, Low Battery Alert, Fade-In Alert Volume, alert sound picker, Floating Speed Bubble, permission readiness, and offline **Save as CSV / JSON** via Storage Access Framework (`CreateDocument`).
 
 ### Home Screen Widget
 - Lightweight zero-drain `AppWidgetProvider` (`android:updatePeriodMillis="0"`) displaying `%`, `W`, `°C`, and `Health %`, updated strictly on charging telemetry, power events, or foreground snapshots.
@@ -155,7 +154,7 @@ Verified against the merged release `AndroidManifest.xml` and `aapt2 dump permis
 │       │   └── ui/                   # OLED Compose theme, custom icons, zero-alloc Canvas & 4 screens
 │       └── test/java/com/voltcraft/lab/core/  # 21 JVM unit tests
 ├── docs/ARCHITECTURE.md              # Engineering architecture, formulas & compliance notes
-├── releases/VoltCraft-v1.0.0.apk     # Verified release APK (when hosted via repo releases/)
+├── releases/VoltCraft-v1.1.0.apk     # Verified v1.1.0 release APK (v1.0.0 also kept)
 └── CHANGELOG.md
 ```
 

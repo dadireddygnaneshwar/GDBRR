@@ -97,9 +97,9 @@ fun ChargeCurveXRayCanvas(
             verticalAlignment = Alignment.CenterVertically
         ) {
             ReadoutCell("TIME", "${sel.elapsedSec / 60}m ${sel.elapsedSec % 60}s", VoltColors.TextPrimary)
-            ReadoutCell("SOC", "${"%.0f".format(sel.levelPercent)}%", VoltColors.ElectricEmerald)
-            ReadoutCell("PWR", "${"%.1f".format(sel.powerWatts)}W", VoltColors.LaserCyan)
-            ReadoutCell("CUR", "${"%.0f".format(sel.currentMa)}mA", VoltColors.TextSecondary)
+            ReadoutCell("LEVEL", "${"%.0f".format(sel.levelPercent)}%", VoltColors.ElectricEmerald)
+            ReadoutCell("SPEED", "${"%.1f".format(sel.powerWatts)}W", VoltColors.LaserCyan)
+            ReadoutCell("FLOW", "${"%.0f".format(sel.currentMa)}mA", VoltColors.TextSecondary)
             ReadoutCell("VOLT", "${sel.voltageMv}mV", VoltColors.TextSecondary)
             ReadoutCell("TEMP", "${"%.1f".format(sel.tempC)}°C", VoltColors.ThermalAmber)
         }
@@ -208,11 +208,11 @@ fun ChargeCurveXRayCanvas(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "WATTAGE (0–${"%.0f".format(stats.maxW)}W)",
+                text = "SPEED (0–${"%.0f".format(stats.maxW)} W)",
                 style = TabularMono.copy(fontSize = 10.sp, color = VoltColors.LaserCyan)
             )
             Text(
-                text = "DRAG TO INSPECT",
+                text = "SLIDE TO INSPECT",
                 style = TabularMono.copy(fontSize = 9.sp, color = VoltColors.TextTertiary)
             )
             Text(

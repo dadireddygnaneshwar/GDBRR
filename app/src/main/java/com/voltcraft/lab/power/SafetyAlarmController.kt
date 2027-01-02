@@ -89,7 +89,7 @@ class SafetyAlarmController(private val context: Context) {
                 fireAlarm(
                     id = NOTIF_CHARGE_LIMIT,
                     title = "Charge Limit Reached (${settings.chargeLimitPercent}%)",
-                    body = "Unplug now to minimize Li-ion voltage stress (%.1fW · %.1f°C)".format(
+                    body = "Unplug now to keep your battery healthier (%.1f W · %.1f°C)".format(
                         sample.powerWatts, sample.tempC
                     ),
                     pattern = longArrayOf(0, 300, 150, 300),
@@ -111,8 +111,8 @@ class SafetyAlarmController(private val context: Context) {
                     saturationFired = true
                     fireAlarm(
                         id = NOTIF_SATURATION,
-                        title = "True 100% Saturation Complete",
-                        body = "Current tapered to %.0f mA for 2 min — safe to unplug.".format(abs(sample.currentMa)),
+                        title = "Actually 100% Full",
+                        body = "Charging slowed to %.0f mA for 2 min — safe to unplug.".format(abs(sample.currentMa)),
                         pattern = longArrayOf(0, 200, 120, 200, 120, 400),
                         settings = settings
                     )
